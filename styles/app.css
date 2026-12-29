@@ -124,3 +124,5 @@ h1,h2,h3,.page-title,.section-header,.metric-value,.account-landscape strong {
 .settings-pill {font-size:.75rem;font-weight:600;padding:.2rem .6rem;border-radius:999px;background:#6366f124;border:1px solid #8b86ff55;color:#c8bdff}
 .settings-meta {color:var(--muted);font-size:.9rem;margin-top:.25rem}
 .settings-meta strong {color:var(--ink)}
+[data-testid="stStatusWidget"],footer {display:none!important}
+[data-stale="true"] {opacity:1!important;transition:none!important}
