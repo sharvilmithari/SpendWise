@@ -1,123 +1,27 @@
-# 💰 SpendWise - Personal Expense Tracker.
+# SpendWise
 
-> A professional, LinkedIn-ready personal finance web app built with **Python + Streamlit**.
-> Designed for students to track income, expenses, budgets, and spending patterns.
+SpendWise tracks income, expenses, budgets, savings goals and shared bills in Indian rupees. Accounts and financial records use Supabase.
 
----
+## Run the app
 
-## 🚀 Quick Start (Run in 3 steps)
+From the project directory on Windows with Python 3.12:
 
-### Step 1 — Install Dependencies
-```bash
-pip install -r requirements.txt
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-### Step 2 — Run the App
-```bash
-streamlit run app.py
-```
+Open [SpendWise](http://localhost:8501) and choose **Create an account** or **Sign in**.
 
-### Step 3 — Open in Browser
-Streamlit will automatically open `http://localhost:8501` in your browser.
+## Configure Supabase
 
-> 💡 Sample data (`expense_data.json`) is included so you can explore all features right away!
+Apply [supabase_schema.sql](supabase_schema.sql) to the project in the Supabase SQL Editor. Configure `SUPABASE_URL` and the publishable or anon key as `SUPABASE_KEY` in the environment, `key.env`, or Streamlit secrets. When email confirmation is enabled, confirm signup before signing in. Include `{{ .Token }}` in the Supabase Reset Password email template for code-based recovery.
 
----
+## Copilot
 
-## ✨ Features
+Copilot can summarize recorded activity without an AI key. For Gemini, configure `GEMINI_API_KEY` or enter a key for the current signed-in session in Settings. A live question sends the question, financial totals, spending categories and goal summaries to Gemini.
 
-| Feature | Details |
-|---|---|
-| 📊 **Dashboard** | Income / Expense / Balance cards, budget alerts, recent transactions |
-| ➕ **Add Transaction** | Income or Expense with category, date, amount, notes |
-| 📋 **History** | Filterable table by type, category, month + CSV export |
-| 📈 **Analytics** | Pie chart (category-wise) + Bar chart (monthly trend) |
-| ⚙️ **Settings** | Monthly budget + daily expense limit with live warnings |
+## Smoke check
 
----
-
-## 📁 Project Structure
-
-```
-expense_tracker/
-├── app.py               ← Main application (single file)
-├── expense_data.json    ← Local data storage (auto-created)
-├── settings.json        ← Budget & limit settings (auto-created)
-├── requirements.txt     ← Python dependencies
-└── README.md            ← This file
-```
-
----
-
-## 🏗️ Tech Stack
-
-- **Python 3.9+** — Core language
-- **Streamlit** — Web UI framework (no HTML/CSS knowledge needed)
-- **Pandas** — Data manipulation and filtering
-- **Matplotlib** — Charts and visualizations
-- **JSON** — Lightweight local data storage
-
----
-
-## 💡 Customization Tips
-
-| What to change | Where |
-|---|---|
-| Add new categories | `EXPENSE_CATEGORIES` / `INCOME_CATEGORIES` lists at the top |
-| Change chart colors | `CHART_COLORS` list |
-| Change color theme | CSS variables in `inject_css()` function |
-| Switch to SQLite | Replace `load_data()` / `save_data()` with SQLite queries |
-
----
-
-## 📸 Pages Overview
-
-### Dashboard
-- 4 metric cards: Total Income, Total Expenses, Net Balance, Monthly Budget
-- Budget health alerts (green / yellow / red)
-- Daily limit warning
-- Recent 10 transactions
-
-### Add Transaction
-- Type: Income or Expense
-- Amount in ₹
-- 9 expense categories + 5 income categories
-- Date picker + Notes field
-- Live budget progress bar
-
-### Transaction History
-- Filter by Type, Category, Month
-- Export filtered data as CSV
-- Delete transactions by ID
-
-### Analytics
-- Donut pie chart — spending by category
-- Bar chart — monthly spending trend (highlights highest month)
-- Summary table — totals, count, averages per category
-
-### Settings
-- Set/update monthly budget
-- Set daily expense limit
-- Both saved to `settings.json`
-
----
-
-## 🎯 LinkedIn Showcase Tips
-
-When posting this project on LinkedIn:
-1. Record a short screen recording demo (Loom / OBS)
-2. Highlight: "Built entirely in Python — no web dev experience needed"
-3. Tag: `#Python` `#Streamlit` `#DataScience` `#StudentProject` `#PersonalFinance`
-4. Share your GitHub repo link
-
----
-
-## 📊 Sample Data
-
-The included `expense_data.json` contains **30 realistic transactions** across Dec 2024 and Jan 2025 covering:
-- PG rent, food, travel, recharge, shopping, education, entertainment, healthcare
-- Multiple income sources: stipend, allowance, freelance, gift money
-
----
-
-*Made with ❤️ for Indian students | Open Source*
+Run `python tests/smoke_app.py` with the project environment active to test the interface with a simulated Supabase service.

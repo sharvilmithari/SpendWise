@@ -1,3 +1,4 @@
+from currency import fmt
 import os
 import datetime
 import requests
@@ -265,7 +266,7 @@ def get_predictions(df: pd.DataFrame, settings: dict) -> dict:
     warning = ""
     budget = settings.get("monthly_budget", 0.0)
     if budget > 0 and expected_exp > budget:
-        warning = f"Warning: Predicted monthly expense (₹{expected_exp:,.2f}) exceeds your budget limit (₹{budget:,.2f})."
+        warning = f"Warning: Predicted monthly expense ({fmt(expected_exp)}) exceeds your budget limit ({fmt(budget)})."
     elif expected_exp > expected_inc and expected_inc > 0:
         warning = "Warning: Your predicted expenses exceed your income. You may run into a deficit this month."
         
@@ -311,7 +312,7 @@ def ask_ai_copilot(df: pd.DataFrame, settings: dict, goals: list, query: str, ap
         expenses_df = df[df["type"] == "Expense"]
         if not expenses_df.empty:
             cat_sums = expenses_df.groupby("category")["amount"].sum().sort_values(ascending=False)
-            categories_breakdown = ", ".join([f"{c}: ₹{v:,.2f}" for c, v in cat_sums.items()])
+            categories_breakdown = ", ".join([f"{c}: {fmt(v)}" for c, v in cat_sums.items()])
 
     # Budget
     budget = settings.get("monthly_budget", 0)
@@ -319,7 +320,7 @@ def ask_ai_copilot(df: pd.DataFrame, settings: dict, goals: list, query: str, ap
     # Goals
     goals_desc = ""
     if goals:
-        goals_desc = "; ".join([f"{g['name']} (Target ₹{g['target_amount']:.2f}, Saved: ₹{g['current_amount']:.2f}, Deadline: {g['target_date']})" for g in goals])
+        goals_desc = "; ".join([f"{g['name']} (Target {fmt(g['target_amount'])}, Saved: {fmt(g['current_amount'])}, Deadline: {g['target_date']})" for g in goals])
     else:
         goals_desc = "No active savings goals set."
 
@@ -327,12 +328,12 @@ def ask_ai_copilot(df: pd.DataFrame, settings: dict, goals: list, query: str, ap
     context = f"""
     You are SpendWise AI Copilot, a premium personal finance advisor. 
     Here is the user's financial profile:
-    - All-time Tracked Income: ₹{total_income:,.2f}
-    - All-time Tracked Expenses: ₹{total_expense:,.2f}
-    - Net Savings Balance: ₹{net_balance:,.2f}
-    - Current Month's Income: ₹{month_income:,.2f}
-    - Current Month's Expense: ₹{month_expense:,.2f}
-    - Monthly Budget: ₹{budget:,.2f} ({"No budget set" if budget == 0 else "Active"})
+    - All-time Tracked Income: {fmt(total_income)}
+    - All-time Tracked Expenses: {fmt(total_expense)}
+    - Net Savings Balance: {fmt(net_balance)}
+    - Current Month's Income: {fmt(month_income)}
+    - Current Month's Expense: {fmt(month_expense)}
+    - Monthly Budget: {fmt(budget)} ({"No budget set" if budget == 0 else "Active"})
     - Spending Categories breakdown: {categories_breakdown}
     - Smart Financial Goals: {goals_desc}
     
@@ -352,7 +353,7 @@ def ask_ai_copilot(df: pd.DataFrame, settings: dict, goals: list, query: str, ap
         "gemini-1.5-flash-latest",
         "gemini-1.5-flash-8b",
     ]
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
     payload = {
         "contents": [{
             "parts": [{
@@ -367,7 +368,7 @@ def ask_ai_copilot(df: pd.DataFrame, settings: dict, goals: list, query: str, ap
 
     last_error = ""
     for model in MODELS_TO_TRY:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         try:
             res = requests.post(url, json=payload, headers=headers, timeout=30)
             if res.status_code == 200:
@@ -384,10 +385,10 @@ def ask_ai_copilot(df: pd.DataFrame, settings: dict, goals: list, query: str, ap
                 last_error = "Rate limit hit. Please wait a moment and try again."
                 break
             elif res.status_code == 400:
-                last_error = f"Bad request: {res.text[:120]}"
+                last_error = "Gemini rejected the request. Check your API key and model access."
                 break
             else:
-                last_error = f"API Error {res.status_code}: {res.text[:120]}"
+                last_error = f"Gemini returned HTTP {res.status_code}."
                 break
         except requests.exceptions.Timeout:
             last_error = "Request timed out (30s). Google's API may be slow or blocked on your network."
@@ -428,20 +429,20 @@ def get_local_fallback_response(query: str, net_balance: float, month_expense: f
     if "iphone" in query_lower or "phone" in query_lower or "afford" in query_lower or "buy" in query_lower:
         price = 70000.0 if "iphone" in query_lower else 40000.0
         if net_balance >= price:
-            return f"**Affordability Analysis**:\n\n- Yes, you can technically afford it, as your current net balance is **\u20b9{net_balance:,.2f}** which is above the estimated cost of **\u20b9{price:,.2f}**.\n- **Advisor Tip**: Buying this will reduce your net savings to **\u20b9{net_balance - price:,.2f}**. Ensure you maintain a \u20b915,000 emergency buffer before executing this purchase." + disclaimer
+            return f"**Affordability Analysis**:\n\n- Yes, you can technically afford it, as your current net balance is **{fmt(net_balance)}** which is above the estimated cost of **{fmt(price)}**.\n- **Advisor Tip**: Buying this will reduce your net savings to **{fmt(net_balance - price)}**. Ensure you maintain a ₹15,000 emergency buffer before executing this purchase." + disclaimer
         else:
             deficit = price - net_balance
-            return f"**Affordability Analysis**:\n\n- No, you cannot comfortably afford this item right now. The estimated cost is **\u20b9{price:,.2f}** and your net savings balance is **\u20b9{net_balance:,.2f}** (Deficit of **\u20b9{deficit:,.2f}**).\n- **Advisor Tip**: Set up a Smart Goal in Settings to save \u20b95,000 monthly for this item, and we'll track your timeline to success!" + disclaimer
+            return f"**Affordability Analysis**:\n\n- No, you cannot comfortably afford this item right now. The estimated cost is **{fmt(price)}** and your net savings balance is **{fmt(net_balance)}** (Deficit of **{fmt(deficit)}**).\n- **Advisor Tip**: Set up a Smart Goal in Settings to save ₹5,000 monthly for this item, and we'll track your timeline to success!" + disclaimer
             
     if "save" in query_lower or "how to save" in query_lower or "investment" in query_lower or "invest" in query_lower:
-        return f"**Savings & Investment Advice**:\n\n- **Current Balance**: \u20b9{net_balance:,.2f}.\n- **Rule of Thumb (50/30/20)**: Aim to save at least 20% of your income. If you earn \u20b950,000, that is \u20b910,000.\n- **Discretionary Leakage**: Look at your categories: *{categories[:60]}*. Trimming 15% from dining and shopping will instantly increase your savings rate." + disclaimer
+        return f"**Savings & Investment Advice**:\n\n- **Current Balance**: {fmt(net_balance)}.\n- **Rule of Thumb (50/30/20)**: Aim to save at least 20% of your income. If you earn ₹50,000, that is ₹10,000.\n- **Discretionary Leakage**: Look at your categories: *{categories[:60]}*. Trimming 15% from dining and shopping will instantly increase your savings rate." + disclaimer
         
     if "health" in query_lower or "financial score" in query_lower:
         status_text = "Good" if net_balance > 15000 else "Needs Improvement"
-        budget_str = f"₹{budget:,.2f}/month" if budget > 0 else "None set (Please set one in Settings)"
-        return f"**Financial Health Assessment**:\n\n- **Net balance**: ₹{net_balance:,.2f}.\n- **Overall Status**: **{status_text}**.\n- **Active Budget**: {budget_str}.\n- **Recommendations**: Set up a monthly budget, hold an emergency fund in a separate savings account, and limit dining out." + disclaimer
+        budget_str = f"{fmt(budget)}/month" if budget > 0 else "None set (Please set one in Settings)"
+        return f"**Financial Health Assessment**:\n\n- **Net balance**: {fmt(net_balance)}.\n- **Overall Status**: **{status_text}**.\n- **Active Budget**: {budget_str}.\n- **Recommendations**: Set up a monthly budget, hold an emergency fund in a separate savings account, and limit dining out." + disclaimer
         
     if "increase" in query_lower or "waste" in query_lower or "where did my money go" in query_lower:
-        return f"**Spending Audit**:\n\n- **Month expenses**: \u20b9{month_expense:,.2f}.\n- **Top Categories**: {categories[:100]}...\n- **Advisor Tip**: Review your notes in the **History** tab. Small repeating transfers under \u20b9200 (recharges, snacks) often add up to over 20% of monthly leakage." + disclaimer
+        return f"**Spending Audit**:\n\n- **Month expenses**: {fmt(month_expense)}.\n- **Top Categories**: {categories[:100]}...\n- **Advisor Tip**: Review your notes in the **History** tab. Small repeating transfers under ₹200 (recharges, snacks) often add up to over 20% of monthly leakage." + disclaimer
         
-    return f"**Hello! I am your AI Financial Copilot.**\n\n- **Net Balance**: \u20b9{net_balance:,.2f}\n- **Expenses this Month**: \u20b9{month_expense:,.2f}\n- **Budget**: \u20b9{budget:,.2f}\n\nI can analyze your transactions, evaluate purchase affordabilities, calculate budget timelines, and project goal completion dates. Enter your Gemini API Key in Settings to ask more detailed questions!" + disclaimer
+    return f"**Hello! I am your AI Financial Copilot.**\n\n- **Net Balance**: {fmt(net_balance)}\n- **Expenses this Month**: {fmt(month_expense)}\n- **Budget**: {fmt(budget)}\n\nI can analyze your transactions, evaluate purchase affordabilities, calculate budget timelines, and project goal completion dates. Enter your Gemini API Key in Settings to ask more detailed questions!" + disclaimer

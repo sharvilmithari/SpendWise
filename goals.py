@@ -1,3 +1,5 @@
+from currency import fmt
+from html import escape
 import streamlit as st
 import datetime
 import pandas as pd
@@ -52,7 +54,7 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
         if not goals:
             st.info("💡 You have no active goals. Click the 'Create Goal' tab to define your first financial milestone!")
         else:
-            st.markdown(f"ℹ️ **Current Savings Trend**: Your average net savings is **₹{avg_monthly_savings:,.2f}/month** (based on transaction history).")
+            st.markdown(f"ℹ️ **Current Savings Trend**: Your average net savings is **{fmt(avg_monthly_savings)}/month** (based on transaction history).")
             st.markdown("<br>", unsafe_allow_html=True)
             
             for goal in goals:
@@ -90,7 +92,7 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
                         prob_color = "#34d399"
                     elif ratio >= 0.7:
                         prob = "🟡 Medium (60% - 85%)"
-                        prob_color = "#fcd34d"
+                        prob_color = "#e6c77b"
                     else:
                         prob = "🔴 Low (10% - 40%) - Increase savings to match"
                         prob_color = "#f87171"
@@ -108,15 +110,16 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
                 # Card Rendering
                 st.markdown(f"""
                 <div class="goal-card">
+                    <div class="goal-ring" style="--fill:{progress_pct:.3f}%">{progress_pct:.0f}%</div>
                     <div class="goal-card-header">
-                        <span class="goal-card-name">🎯 {name}</span>
-                        <span class="goal-card-amount">₹{current:,.0f} / ₹{target:,.0f}</span>
+                        <span class="goal-card-name">🎯 {escape(name)}</span>
+                        <span class="goal-card-amount">{fmt(current, decimals=0)} / {fmt(target, decimals=0)}</span>
                     </div>
                     <div class="goal-card-deadline">
                         Target Deadline: {target_date.strftime('%d %b %Y')} ({months_remaining:.1f} months left)
-                    </div>
+                    </div></div>
                 """, unsafe_allow_html=True)
-                
+
                 # Render progress bar.
                 st.progress(progress_pct / 100.0)
                 
@@ -124,7 +127,7 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
                     <div class="goal-stats-grid">
                         <div>
                             <div class="goal-stat-label">Req. Savings / Mo</div>
-                            <div class="goal-stat-value purple">₹{required_monthly:,.2f}</div>
+                            <div class="goal-stat-value purple">{fmt(required_monthly)}</div>
                         </div>
                         <div>
                             <div class="goal-stat-label">Success Probability</div>
@@ -135,9 +138,8 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
                             <div class="goal-stat-value white">{est_finish}</div>
                         </div>
                     </div>
-                </div>
                 """, unsafe_allow_html=True)
-                
+
                 # Inline controls: Update amount saved & Delete goal
                 col_up, col_del = st.columns([3, 1])
                 
@@ -146,13 +148,14 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
                         new_saved = st.number_input("Current amount saved (₹)", min_value=0.0, max_value=float(target), value=float(current), key=f"amt_{g_id}")
                         if st.button("Update Amount", key=f"up_{g_id}"):
                             update_goal_progress_db(user_uuid, g_id, new_saved)
-                            st.success(f"Goal progress updated to ₹{new_saved:,.2f}!")
+                            st.session_state.celebrate = current < target <= new_saved
+                            st.session_state.feedback = f"Goal progress updated to {fmt(new_saved)}!"
                             st.rerun()
                             
                 with col_del:
-                    if st.button("🗑️ Delete Goal", key=f"del_{g_id}", use_container_width=True):
+                    if st.button("🗑️ Delete Goal", key=f"del_{g_id}", width="stretch"):
                         delete_goal_db(user_uuid, g_id)
-                        st.success(f"Goal '{name}' removed.")
+                        st.session_state.feedback = f"Goal '{name}' removed."
                         st.rerun()
                         
                 st.markdown("<br>", unsafe_allow_html=True)
@@ -179,5 +182,6 @@ def page_smart_goals(df: pd.DataFrame, user_uuid: str):
                     st.error("Deadline must be in the future.")
                 else:
                     add_goal(user_uuid, g_name, target_amt, initial_saved, str(deadline))
-                    st.success(f"✅ Goal '{g_name}' configured successfully!")
+                    st.session_state.celebrate = initial_saved >= target_amt
+                    st.session_state.feedback = f"Goal '{g_name}' configured successfully!"
                     st.rerun()

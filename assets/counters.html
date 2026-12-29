@@ -1,0 +1,21 @@
+<div hidden></div>
+<script>
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const format = new Intl.NumberFormat('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+  document.querySelectorAll('.account-landscape strong, .metric-value').forEach(node => {
+    const text = node.textContent.trim();
+    if (!/^-?₹[\d,]+\.\d\d$/.test(text) || node.dataset.counted) return;
+    node.dataset.counted = 'true';
+    const amount = Number(text.replace(/[₹,]/g, ''));
+    const start = performance.now();
+    function tick(time) {
+      if (!node.isConnected) return;
+      const t = Math.min(1, (time - start) / 460);
+      node.textContent = t === 1 ? text : (amount < 0 ? '−₹' : '₹') + format.format(Math.abs(amount) * (1 - (1-t)**3));
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+})();
+</script>

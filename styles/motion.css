@@ -1,0 +1,115 @@
+/* Workspace and authentication */
+.stApp {transition:background-color .35s,color .35s}
+.stApp:has(.st-key-light_theme input:checked) {
+  --ink:#151c39;--surface:#fff;--line:#d8deed;--muted:#515e78;--income:#087450;--expense:#b72d43;--gold:#84540e;
+  background-color:#f1f4fb;
+}
+.stApp:has(.st-key-light_theme input:checked) .stMain :is(.page-title,.metric-label,.section-header,.goal-stat-label,.statement-summary-label,.goal-stat-value,.health-score-number,.goal-card-amount,.balance,h2,h3,h4,h5,[data-testid="stWidgetLabel"],[data-testid="stCaptionContainer"],.stTabs [role="tab"]) {color:var(--ink)}
+.stApp:has(.st-key-light_theme input:checked) :is(.copilot-insight,.banner,.statement-table tr:hover,[data-testid=stChatMessage]) {background:#e4e8fc;color:#273256}
+.stApp:has(.st-key-light_theme input:checked) :is(.stButton button,.stDownloadButton button,[data-testid=stSidebar],[data-baseweb=input],[data-baseweb=textarea],[data-baseweb=select]) {color:#eef2ff}
+.st-key-auth_panel {backdrop-filter:blur(26px);background:#101427ba}
+.st-key-auth_cover:before,.st-key-auth_cover:after {content:"";position:fixed;pointer-events:none;top:5%;left:5%;width:46vw;height:56vh;background:radial-gradient(closest-side,#7773ff40,transparent)}
+.st-key-auth_cover:after {top:42%;left:47%;background:radial-gradient(closest-side,#e855ac33,transparent)}
+.account-landscape:after {pointer-events:none}
+.privacy {position:absolute;right:1rem;top:1rem;z-index:1;border-radius:2rem;border:1px solid #ffffff49;background:#17163d66;color:#fff;padding:.5rem .85rem;font-size:.85rem}
+.privacy:hover {background:#ffffff22}
+.account-landscape strong {transition:filter .22s,opacity .22s}
+.account-landscape:has([aria-pressed=true]) strong {filter:blur(16px);opacity:.45;user-select:none}
+.metric-card,.goal-card,.member-card,.statement-header,.goal-stats-grid,.debt-row {transition:transform .2s,box-shadow .2s,border-color .2s,background-color .35s}
+.goal-card {display:flow-root}
+.goal-ring {float:left;margin-right:1rem;width:4rem;height:4rem;border-radius:50%;display:grid;place-items:center;font-weight:700;
+ background:radial-gradient(closest-side,var(--surface) 80%,transparent 82%),conic-gradient(#9082fc var(--fill),var(--line) 0)}
+@property --fill {syntax:"<percentage>";inherits:false;initial-value:0%}
+.st-key-destination [role=radiogroup] {position:relative;isolation:isolate}
+.st-key-destination [role=radiogroup].tracking:before {content:"";position:absolute;inset:0 0 auto;z-index:-1;height:var(--size);transform:translateY(var(--top));background:linear-gradient(105deg,#5144b6,#433585);border-radius:12px;box-shadow:inset 3px 0 #b7acff}
+.st-key-destination .tracking label:has(input:checked) {background:transparent;box-shadow:none}
+.loading-bars {height:190px;border-radius:22px;background:linear-gradient(105deg,var(--surface) 30%,var(--line),var(--surface) 70%) 100% 0/250% 100%;opacity:0}
+.confetti {position:fixed;inset:0;pointer-events:none;z-index:10000;overflow:hidden}
+.confetti i {position:absolute;width:8px;height:14px;background:#a598ff;top:-24px}
+.confetti i:nth-child(3n) {background:#ffc86b}
+.confetti i:nth-child(2n) {background:#48e6b6}
+.confetti i:nth-child(5n) {background:#ff818e}
+
+/* Charts */
+.spending-plot,.breakdown:has(.wheel) {border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:1rem;color:var(--ink)}
+.spending-plot {overflow-x:auto}
+.spending-plot>div {display:flex;min-width:100%;height:246px;position:relative;padding:48px 0 38px;background:repeating-linear-gradient(0deg,transparent 0 39px,var(--line) 39px 40px) 0 48px/100% 160px no-repeat}
+.spending-plot svg {position:absolute;inset:48px 0 auto;height:160px;width:100%;overflow:visible;pointer-events:none}
+.spending-plot polyline {stroke:#a193ff;stroke-width:2;fill:none;vector-effect:non-scaling-stroke}
+.spending-plot button,.legend button {border:0;background:none;color:inherit;font:inherit;border-radius:10px;padding:0}
+.spending-plot button {flex:1;display:flex;align-items:center;justify-content:end;flex-direction:column;position:relative;font-size:.82rem}
+.spending-plot i {position:relative;width:44%;max-width:72px;height:var(--height);border-radius:8px 8px 2px 2px;background:linear-gradient(#9987ff,#5045c638);transform-origin:bottom}
+.spending-plot i:before {content:"";position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:#ede9ff;box-shadow:0 0 0 3px #8576ee;z-index:1}
+.spending-plot b {position:absolute;bottom:calc(var(--height) + 13px);padding:.25rem;border-radius:7px;font-size:clamp(.68rem,1vw,.83rem)}
+.spending-plot span {position:absolute;top:calc(100% + 13px);color:var(--muted)}
+.spending-plot button:is(:hover,:focus) b {background:#5843bf;color:white}
+.spending-plot button:is(:hover,:focus) i:before {box-shadow:0 0 0 4px #a795ff,0 0 22px 9px #9881ff99}
+.breakdown:has(.wheel) {display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:1rem}
+.wheel {display:grid;place-items:center;text-align:center;width:min(100%,320px);margin:auto}
+.wheel>* {grid-area:1/1}
+.wheel svg {width:100%;transform:rotate(-90deg);fill:none;stroke-width:16}
+.wheel circle {transition:stroke-width .18s,opacity .18s}
+.wheel circle.active {stroke-width:20}
+.wheel svg:has(.active) circle:not(.active) {opacity:.35}
+.wheel strong {display:block;font-size:clamp(.95rem,1.4vw,1.4rem)}
+.legend button {display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;width:100%;gap:.7rem;text-align:left;padding:.8rem;font-size:.9rem}
+.legend i {width:10px;height:10px;border-radius:50%;background:var(--slice)}
+.legend button:is(:hover,:focus,.active) {background:var(--line)}
+.legend small {color:var(--muted)}
+@media(max-width:950px) {
+ .breakdown:has(.wheel) {grid-template-columns:1fr}
+ .wheel {width:min(100%,240px)}
+ .legend button {padding:.65rem .25rem;font-size:.8rem;gap:.4rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+ [class*="st-key-workspace_"],.st-key-auth_panel,.st-key-hero_copy h1,.statement-header,.member-card,.goal-card,.metric-card,.copilot-insight,.debt-row {animation:enter .36s cubic-bezier(.2,.7,.3,1) backwards}
+ .card-income {animation-delay:60ms}
+ .card-expense {animation-delay:125ms}
+ .card-budget {animation-delay:190ms}
+ .st-key-auth_cover:before,.st-key-auth_cover:after {animation:drift 10s ease-in-out infinite alternate}
+ .account-landscape:after {animation:drift 14s ease-in-out infinite alternate}
+ .visible .wallet-face {animation:float-card 5s ease-in-out infinite}
+ .st-key-destination .tracking:before {transition:transform .32s cubic-bezier(.2,.8,.25,1)}
+ .stButton button,.stFormSubmitButton button {transition:translate .18s,scale .15s,background-color .2s,transform .2s}
+ .stButton button:active,.stFormSubmitButton button:active {scale:.97}
+ .st-key-exp_cat [data-baseweb=select]:focus-within,.st-key-inc_cat [data-baseweb=select]:focus-within {animation:pulse-select .35s}
+ .goal-ring {animation:fill-ring .95s ease-out}
+ .stProgress [role=progressbar] {transform-origin:left;animation:fill-bar .8s ease-out}
+ .spending-plot i {animation:grow .8s var(--delay) ease-out backwards}
+ .spending-plot b {animation:enter .32s calc(.52s + var(--delay)) backwards}
+ .spending-plot polyline {stroke-dasharray:1;animation:trace 1s .65s backwards}
+ .wheel svg {animation:reveal-wheel 1s ease-out}
+ .loading-bars {animation:shimmer 1.3s .2s linear infinite}
+ .confetti i {animation:fall 1.8s ease-in forwards}
+ [data-testid=stToast] {animation:enter .3s ease-out}
+ [data-testid=stToast] [data-testid=stIconMaterial] {color:#34d399;animation:pop .45s}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ .metric-card:hover {transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-3px);box-shadow:0 14px 32px #08092526}
+ .goal-card:hover,.member-card:hover {transform:translateY(-3px);border-color:#7063cd}
+}
+@keyframes enter {from{opacity:0;translate:0 12px}}
+@keyframes drift {to{transform:translate(-10%,12%) scale(1.14)}}
+@keyframes float-card {50%{translate:0 -7px}}
+@keyframes fill-ring {from{--fill:0%}}
+@keyframes fill-bar {from{transform:scaleX(0)}}
+@keyframes trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes reveal-wheel {from{opacity:0;transform:rotate(-150deg) scale(.76)}}
+@keyframes shimmer {from{opacity:1}to{background-position:0 0;opacity:1}}
+@keyframes fall {to{transform:translate(40px,110vh) rotate(600deg)}}
+@keyframes pop {from{scale:.2}65%{scale:1.25}}
+@keyframes pulse-select {50%{box-shadow:0 0 0 4px #998aff55}}
+@media(prefers-reduced-motion:reduce) {
+ .stApp *,.stApp *:before,.stApp *:after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+ .stButton button:hover,.stDownloadButton button:hover {transform:none}
+ .loading-bars {opacity:1}
+ .confetti {display:none}
+}
+
+.stApp:has(.st-key-light_theme input:checked) .stMain :is(.stTabs [aria-selected=true] p,a,.goal-stat-value,.health-score-status) {color:#4834a4!important}
+.stApp:has(.st-key-light_theme input:checked) .stMain .account-landscape {color:white}
+.stApp:has(.st-key-light_theme input:checked) .stMain [data-testid=stForm] :is(input,textarea) {color:white}
+.spending-plot svg {z-index:1}
+.spending-plot button:is(:focus,:hover) {z-index:2}
+.legend button span {overflow-wrap:anywhere}
+.spending-plot button:is(:focus,:hover) span {font-weight:700;color:var(--ink)}

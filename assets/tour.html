@@ -1,0 +1,52 @@
+<div id="tour">
+  <div class="tour-intro"><small>INTERACTIVE TOUR</small><h2>See SpendWise in action.</h2>
+    <p>Explore the tools with sample data. No account needed.</p></div>
+  <div class="preview-metrics">
+    <a href="#walkthrough"><small>01 &nbsp; / &nbsp; Expenses</small><strong>Track spending ↗</strong></a>
+    <a href="#patterns"><small>02 &nbsp; / &nbsp; Analytics</small><strong>Spot patterns ↗</strong></a>
+    <a href="#goals"><small>03 &nbsp; / &nbsp; Goals</small><strong>Plan savings ↗</strong></a>
+  </div>
+  <section id="walkthrough">
+    <div class="story"><small>Expense Tracker</small><h2>Every rupee accounted for.</h2>
+      <p>Follow money into your wallet and see where it goes.</p>
+      <div class="switch" id="flow"><button aria-pressed="true">Expenses</button><button aria-pressed="false">Income</button></div>
+    </div>
+    <div class="stage wallet"><div class="wallet-face">Wallet balance<strong>₹27,600</strong></div>
+      <div id="streams" aria-live="polite"></div>
+      <div class="limit"><label for="limit">Example monthly budget</label>
+        <input type="range" id="limit" min="5000" max="50000" value="20000" step="1000">
+        <output for="limit" id="budget-left"></output>
+      </div>
+    </div>
+  </section>
+  <section id="patterns">
+    <div class="story"><small>Analytics</small><h2>Understand where your money goes.</h2>
+      <p>Choose a category to compare six months of spending.</p></div>
+    <div class="stage">
+      <div class="breakdown"><div id="donut"><div id="slice" aria-live="polite"></div></div><div id="categories"></div></div>
+      <div id="months" aria-label="Monthly spending"></div>
+    </div>
+  </section>
+  <section id="goals">
+    <div class="story"><small>Smart Goals</small><h2>Turn plans into progress.</h2>
+      <label for="saved">Savings toward a ₹1,00,000 travel fund</label>
+      <input id="saved" type="range" min="0" max="100000" step="1000" value="64000">
+    </div>
+    <div class="stage vault"><div id="savings-ring" aria-hidden="true"><b></b></div><output id="progress" for="saved"></output></div>
+  </section>
+  <section id="sharing">
+    <div class="story"><small>Split Bills</small><h2>Split dinner in seconds.</h2>
+      <p>Asha paid ₹2,400 for dinner. Change the group size to see who owes her money.</p>
+      <label for="people">People sharing the bill</label><input type="range" id="people" min="2" max="5" value="4">
+    </div>
+    <div class="stage group"><div class="payer"><b>A</b>Asha paid ₹2,400</div><div id="friends"></div><output for="people" id="owed"></output></div>
+  </section>
+  <section id="copilot">
+    <div class="story"><small>AI Copilot</small><h2>Ask your AI Copilot.</h2>
+      <p>Try a sample question. These answers use an illustrative budget.</p>
+      <div id="questions"><button>What’s left this month?</button><button>Where did I spend the most?</button></div>
+    </div>
+    <div class="stage conversation"><div class="score">Example health score <b>82 / 100</b></div>
+      <div id="question"></div><div id="answer" aria-live="polite"></div></div>
+  </section>
+</div>

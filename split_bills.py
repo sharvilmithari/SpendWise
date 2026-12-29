@@ -1,3 +1,5 @@
+from currency import fmt
+from html import escape
 import streamlit as st
 import datetime
 import pandas as pd
@@ -15,6 +17,11 @@ from database import (
 # ─────────────────────────────────────────────
 #  DEBT SIMPLIFICATION ALGORITHM (SPLITWISE-STYLE)
 # ─────────────────────────────────────────────
+
+def equal_shares(amount, members):
+    each, remainder = divmod(round(amount * 100), len(members))
+    return {member: (each + (i < remainder)) / 100 for i, member in enumerate(members)}
+
 
 def calculate_group_balances(group_id: int) -> tuple:
     """
@@ -39,8 +46,7 @@ def calculate_group_balances(group_id: int) -> tuple:
         shares = get_bill_shares(bill["id"])
         if not shares:
             # Fallback to equal split if share records are missing
-            share_amt = amount / len(members)
-            shares = [{"member_name": m, "share_amount": share_amt} for m in members]
+            shares = [{"member_name": m, "share_amount": share} for m, share in equal_shares(amount, members).items()]
             
         for s in shares:
             m_name = s["member_name"]
@@ -72,9 +78,9 @@ def calculate_group_balances(group_id: int) -> tuple:
     for name, bal in balances.items():
         # Round to avoid floating point precision issues
         rounded_bal = round(bal, 2)
-        if rounded_bal < -0.01:
+        if rounded_bal < 0:
             debtors.append([name, abs(rounded_bal)])
-        elif rounded_bal > 0.01:
+        elif rounded_bal > 0:
             creditors.append([name, rounded_bal])
             
     simplified_debts = []
@@ -96,13 +102,13 @@ def calculate_group_balances(group_id: int) -> tuple:
         })
         
         # Update remaining balances
-        debtors[0][1] -= settle_amt
-        creditors[0][1] -= settle_amt
+        debtors[0][1] = round(debt_amt - settle_amt, 2)
+        creditors[0][1] = round(credit_amt - settle_amt, 2)
         
         # Remove completed balances
-        if debtors[0][1] <= 0.01:
+        if debtors[0][1] == 0:
             debtors.pop(0)
-        if creditors[0][1] <= 0.01:
+        if creditors[0][1] == 0:
             creditors.pop(0)
             
     return balances, simplified_debts
@@ -121,14 +127,14 @@ def page_split_bills(user_uuid: str, username: str):
     
     # Group Selector & Creation Expander
     if groups:
-        group_options = {g["name"]: g["id"] for g in groups}
-        default_index = 0
-        if "active_group_id" in st.session_state and st.session_state["active_group_id"] in group_options.values():
-            ids_list = list(group_options.values())
-            default_index = ids_list.index(st.session_state["active_group_id"])
-            
-        selected_group_name = st.selectbox("Select Group", list(group_options.keys()), index=default_index)
-        active_group_id = group_options[selected_group_name]
+        labels = {g["id"]: g["name"] for g in groups}
+        ids = list(labels)
+        previous = st.session_state.get("active_group_id")
+        active_group_id = st.selectbox("Select Group", ids,
+                                       index=ids.index(previous) if previous in labels else 0,
+                                       format_func=lambda gid: f"{labels[gid]} (#{gid})")
+        selected_group_name = labels[active_group_id]
+        member_name = next(g["member_name"] for g in groups if g["id"] == active_group_id)
         st.session_state["active_group_id"] = active_group_id
     else:
         st.info("You are not in any split bill groups yet. Use the section below to create your first group!")
@@ -138,7 +144,7 @@ def page_split_bills(user_uuid: str, username: str):
         with st.form("create_group_form", clear_on_submit=True):
             g_name = st.text_input("Group Name", placeholder="e.g. Goa Trip 2026, Room 402 Expenses")
             friends_input = st.text_area("Friend Names (Comma-separated)", placeholder="Rahul, Priya, Amit")
-            submit_g = st.form_submit_button("Initialize Group", use_container_width=True)
+            submit_g = st.form_submit_button("Initialize Group", width="stretch")
             
             if submit_g:
                 if not g_name:
@@ -147,7 +153,7 @@ def page_split_bills(user_uuid: str, username: str):
                     friends = [f.strip() for f in friends_input.split(",") if f.strip()]
                     group_id = create_group_db(user_uuid, username, g_name, friends)
                     st.session_state["active_group_id"] = group_id
-                    st.success(f"Group '{g_name}' created successfully!")
+                    st.session_state.feedback = f"Group '{g_name}' created successfully!"
                     st.rerun()
 
     if not active_group_id:
@@ -157,6 +163,9 @@ def page_split_bills(user_uuid: str, username: str):
 
     # Load active group details
     members = get_group_members(active_group_id)
+    if not members:
+        st.warning("This group has no members. Create a new group to log expenses.")
+        return
     balances, simplified_debts = calculate_group_balances(active_group_id)
     
     # BALANCES & INSIGHT CARDS
@@ -168,15 +177,15 @@ def page_split_bills(user_uuid: str, username: str):
     for i, member in enumerate(members):
         col_idx = i % len(cols)
         bal = balances.get(member, 0.0)
-        bal_formatted = f"₹{bal:+,.2f}" if bal != 0 else "Settled"
+        bal_formatted = f"{fmt(bal, signed=True)}" if bal != 0 else "Settled"
         
-        card_class = "card-income" if bal > 0.01 else ("card-expense" if bal < -0.01 else "card-balance")
-        value_class = "income" if bal > 0.01 else ("expense" if bal < -0.01 else "balance")
+        card_class = "card-income" if bal > 0 else ("card-expense" if bal < 0 else "card-balance")
+        value_class = "income" if bal > 0 else ("expense" if bal < 0 else "balance")
         
         with cols[col_idx]:
             st.markdown(f"""
             <div class="member-card {card_class}">
-                <div class="member-card-name">{member}</div>
+                <div class="member-card-name">{escape(member)}</div>
                 <div class="member-card-balance {value_class}">{bal_formatted}</div>
             </div>
             """, unsafe_allow_html=True)
@@ -198,8 +207,8 @@ def page_split_bills(user_uuid: str, username: str):
             for debt in simplified_debts:
                 st.markdown(f"""
                 <div class="debt-row">
-                    <div><strong>{debt['from']}</strong> owes <strong>{debt['to']}</strong></div>
-                    <div class="debt-amount">₹{debt['amount']:,.2f}</div>
+                    <div><strong>{escape(debt['from'])}</strong> owes <strong>{escape(debt['to'])}</strong></div>
+                    <div class="debt-amount">{fmt(debt['amount'])}</div>
                 </div>
                 """, unsafe_allow_html=True)
 
@@ -221,14 +230,13 @@ def page_split_bills(user_uuid: str, username: str):
                     st.error("Please enter a valid amount greater than ₹0.")
                 else:
                     # Calculate equal shares
-                    share = amt / len(members)
-                    shares = {m: share for m in members}
+                    shares = equal_shares(amt, members)
                     
-                    paid_uid = user_uuid if paid_by == username else None
+                    paid_uid = user_uuid if paid_by == member_name else None
                     
                     ok = add_split_bill_db(active_group_id, desc, amt, paid_by, paid_uid, str(bill_date), shares)
                     if ok:
-                        st.success(f"Expense of ₹{amt:,.2f} split equally among {len(members)} members!")
+                        st.session_state.feedback = f"Expense of {fmt(amt)} split equally among {len(members)} members!"
                         st.rerun()
                         
     # ── TAB 3: RECORD SETTLEMENT ──
@@ -262,7 +270,7 @@ def page_split_bills(user_uuid: str, username: str):
                 else:
                     ok = add_settlement_db(active_group_id, from_m, to_m, settle_amt, str(settle_date))
                     if ok:
-                        st.success(f"Recorded: {from_m} paid {to_m} ₹{settle_amt:,.2f}!")
+                        st.session_state.feedback = f"Recorded: {from_m} paid {to_m} {fmt(settle_amt)}!"
                         st.rerun()
 
     # ── TAB 4: TRANSACTION HISTORY ──
@@ -277,7 +285,7 @@ def page_split_bills(user_uuid: str, username: str):
                 "Date": b["date"],
                 "Type": "Bill Expense",
                 "Description": b["description"],
-                "Amount": f"₹{b['amount']:,.2f}",
+                "Amount": f"{fmt(b['amount'])}",
                 "Paid By": b["paid_by_name"],
                 "Details": "Split Equally"
             })
@@ -287,7 +295,7 @@ def page_split_bills(user_uuid: str, username: str):
                 "Date": s["date"],
                 "Type": "Settlement Payment",
                 "Description": f"Payment: {s['from_member']} → {s['to_member']}",
-                "Amount": f"₹{s['amount']:,.2f}",
+                "Amount": f"{fmt(s['amount'])}",
                 "Paid By": s["from_member"],
                 "Details": f"Received by {s['to_member']}"
             })
@@ -300,8 +308,8 @@ def page_split_bills(user_uuid: str, username: str):
             df_ledger = df_ledger.sort_values("Date", ascending=False)
             df_ledger["Date"] = df_ledger["Date"].dt.strftime("%d %b %Y")
             
-            st.dataframe(df_ledger, use_container_width=True, hide_index=True)
+            st.dataframe(df_ledger, width="stretch", hide_index=True)
             
             # Simple summary stat
             total_spent = sum([b["amount"] for b in bills])
-            st.caption(f"Total spent across group history: ₹{total_spent:,.2f}")
+            st.caption(f"Total spent across group history: {fmt(total_spent)}")

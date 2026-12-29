@@ -1,0 +1,65 @@
+<script>
+(() => {
+  const hero = document.querySelector('.st-key-landing_hero');
+  if (!hero || hero.querySelector('.fireflies')) return;
+  const layer = document.createElement('canvas');
+  layer.className = 'fireflies';
+  layer.setAttribute('aria-hidden', 'true');
+  hero.prepend(layer);
+  const ctx = layer.getContext('2d');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pointer = { x: -500, y: -500 };
+  const lights = Array.from({ length: 64 }, () => ({
+    x: Math.random(), y: Math.random(), phase: Math.random() * 6.28,
+    radius: .5 + Math.random() * 1.5, offsetX: 0, offsetY: 0
+  }));
+  let frame, width, height;
+  function resize() {
+    const scale = Math.min(devicePixelRatio, 2);
+    width = hero.clientWidth;
+    height = hero.clientHeight;
+    layer.width = width * scale;
+    layer.height = height * scale;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+  function draw(ms) {
+    if (!hero.isConnected) return;
+    const t = ms / 1000;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = '#fff3bc';
+    ctx.shadowColor = '#ffc977';
+    ctx.shadowBlur = 6;
+    for (const light of lights) {
+      const x = light.x * width + 18 * Math.sin(t * .4 + light.phase);
+      const y = light.y * height + 12 * Math.cos(t * .6 + light.phase);
+      const dx = x - pointer.x, dy = y - pointer.y;
+      const force = Math.max(0, 1 - Math.hypot(dx, dy) / 145);
+      light.offsetX += (dx * force * 2 - light.offsetX) * .08;
+      light.offsetY += (dy * force * 2 - light.offsetY) * .08;
+      ctx.globalAlpha = .35 + .29 * Math.sin(t * light.radius + light.phase) + force * .35;
+      ctx.beginPath();
+      ctx.arc(x + light.offsetX, y + light.offsetY, light.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    frame = requestAnimationFrame(draw);
+  }
+  hero.addEventListener('pointermove', event => {
+    const box = hero.getBoundingClientRect();
+    pointer.x = event.clientX - box.left;
+    pointer.y = event.clientY - box.top;
+  });
+  hero.addEventListener('pointerleave', () => { pointer.x = -500; });
+  const observer = new ResizeObserver(resize);
+  observer.observe(hero);
+  const visibility = new IntersectionObserver(([entry]) => {
+    cancelAnimationFrame(frame);
+    if (!hero.isConnected) {
+      visibility.disconnect();
+      observer.disconnect();
+    } else if (entry.isIntersecting && !motion.matches) {
+      frame = requestAnimationFrame(draw);
+    }
+  });
+  visibility.observe(hero);
+})();
+</script>
