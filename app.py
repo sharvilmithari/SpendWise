@@ -1142,5 +1142,9 @@ def render_page(page, df, settings, user_uuid, user):
 if __name__ == "__main__":
     try:
         main()
-    except (httpx.HTTPError, APIError):
-        st.error("Could not complete the cloud database request. Check your connection and that supabase_schema.sql has been applied, then retry.")
+    except (httpx.HTTPError, APIError) as exc:
+        detail = getattr(exc, "message", "") or str(exc)
+        st.error(
+            f"Could not complete the cloud database request ({detail}). "
+            "Check your connection and that supabase_schema.sql has been applied, then retry."
+        )
