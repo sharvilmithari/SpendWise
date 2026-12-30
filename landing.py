@@ -8,11 +8,15 @@ LOGO = base64.b64encode((ROOT / "logo.png").read_bytes()).decode("ascii")
 BRAND = f'<div class="brand"><img alt="SpendWise" src="data:image/png;base64,{LOGO}"></div>'
 
 
+@st.cache_data
+def _read_asset(*parts: str) -> str:
+    return ROOT.joinpath(*parts).read_text(encoding="utf-8")
+
+
 def apply_styles():
-    styles = (ROOT / "styles" / "app.css").read_text(encoding="utf-8")
-    styles += (ROOT / "styles" / "motion.css").read_text(encoding="utf-8")
+    styles = _read_asset("styles", "app.css") + _read_asset("styles", "motion.css")
     st.markdown(f"<style>{styles}</style>", unsafe_allow_html=True)
-    script = (ROOT / "assets" / "workspace.js").read_text(encoding="utf-8")
+    script = _read_asset("assets", "workspace.js")
     st.html(f"<div hidden></div><script>{script}</script>", unsafe_allow_javascript=True)
 
 
@@ -22,7 +26,7 @@ def open_account(tab):
 
 
 def show_landing_page():
-    css = (ROOT / "styles" / "landing.css").read_text(encoding="utf-8")
+    css = _read_asset("styles", "landing.css")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
     with st.container(key="landing_hero"):
         with st.container(key="hero_nav", horizontal=True, vertical_alignment="center"):
@@ -43,12 +47,12 @@ def show_landing_page():
                     st.button("Get Started Free", key="cta_get_started", icon=":material/arrow_forward:",
                               icon_position="right", type="primary", on_click=open_account, args=("signup",))
             with preview:
-                st.html((ROOT / "assets" / "preview.html").read_text(encoding="utf-8"))
+                st.html(_read_asset("assets", "preview.html"))
     # This static component receives no account data. Auth stays in Streamlit.
-    tour = (ROOT / "assets" / "tour.html").read_text(encoding="utf-8")
-    script = (ROOT / "assets" / "motion.js").read_text(encoding="utf-8")
+    tour = _read_asset("assets", "tour.html")
+    script = _read_asset("assets", "motion.js")
     st.html(tour)
-    st.html((ROOT / "assets" / "legal.html").read_text(encoding="utf-8"))
+    st.html(_read_asset("assets", "legal.html"))
     st.html(f"<div hidden></div><script>{script}</script>", unsafe_allow_javascript=True)
     with st.container(key="preview_footer"):
         st.html('<h2>Ready to see your own numbers?</h2>')

@@ -29,7 +29,9 @@ def get_supabase_client():
 
 
 def get_goals(user_uuid: str) -> list:
-    """Load all goals for the user, from Supabase."""
+    """Load all goals for the user, from Supabase (cached per session until mutated)."""
+    if st.session_state.get("_cache_uid") == user_uuid and "_cache_goals" in st.session_state:
+        return [g.copy() for g in st.session_state["_cache_goals"]]
     client = get_supabase_client()
     res = client.table("goals").select("*").eq("user_id", user_uuid).order("created_at").execute()
     # Standardize records
@@ -44,7 +46,8 @@ def get_goals(user_uuid: str) -> list:
             "target_date": r["target_date"],
             "created_at": r["created_at"]
         })
-    return goals
+    st.session_state["_cache_goals"] = goals
+    return [g.copy() for g in goals]
 
 
 def add_goal(user_uuid: str, name: str, target: float, current: float, date_str: str) -> bool:
@@ -57,6 +60,7 @@ def add_goal(user_uuid: str, name: str, target: float, current: float, date_str:
         "current_amount": current,
         "target_date": date_str
     }).execute()
+    st.session_state.pop("_cache_goals", None)
     return True
 
 
@@ -64,6 +68,7 @@ def delete_goal_db(user_uuid: str, goal_id: int) -> bool:
     """Delete a goal."""
     client = get_supabase_client()
     client.table("goals").delete().eq("id", goal_id).eq("user_id", user_uuid).execute()
+    st.session_state.pop("_cache_goals", None)
     return True
 
 
@@ -71,6 +76,7 @@ def update_goal_progress_db(user_uuid: str, goal_id: int, current: float) -> boo
     """Update progress amount of a goal."""
     client = get_supabase_client()
     client.table("goals").update({"current_amount": current}).eq("id", goal_id).eq("user_id", user_uuid).execute()
+    st.session_state.pop("_cache_goals", None)
     return True
 
 
@@ -173,5 +179,6 @@ def hard_reset_user_data(user_uuid: str) -> bool:
     if not user_uuid or user_uuid != st.session_state.get("user_uuid"):
         raise ValueError("Sign in before resetting an account.")
     get_supabase_client().rpc("reset_spendwise_data").execute()
-    st.session_state.pop("gemini_key", None)
+    for key in ("gemini_key", "_cache_transactions", "_cache_settings", "_cache_goals"):
+        st.session_state.pop(key, None)
     return True

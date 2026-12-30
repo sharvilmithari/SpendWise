@@ -144,9 +144,11 @@ def request_password_reset(email: str) -> tuple:
 # ─────────────────────────────────────────────
 
 def load_user_data() -> pd.DataFrame:
-    """Load all transactions for the logged-in user."""
+    """Load all transactions for the logged-in user (cached per session until mutated)."""
 
     uid = st.session_state.user_uuid
+    if st.session_state.get("_cache_uid") == uid and "_cache_transactions" in st.session_state:
+        return st.session_state["_cache_transactions"].copy()
     client = get_supabase_client()
     rows = []
     while True:
@@ -158,7 +160,10 @@ def load_user_data() -> pd.DataFrame:
     df = pd.DataFrame(rows, columns=["id", "type", "amount", "category", "date", "notes"])
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
-    return df.dropna(subset=["date", "amount"])
+    df = df.dropna(subset=["date", "amount"])
+    st.session_state["_cache_uid"] = uid
+    st.session_state["_cache_transactions"] = df
+    return df.copy()
 
 
 def save_transaction(t_type, amount, category, date, notes):
@@ -168,26 +173,35 @@ def save_transaction(t_type, amount, category, date, notes):
         "user_id": uid, "type": t_type, "amount": amount, "category": category,
         "date": str(date), "notes": notes
     }).execute()
+    st.session_state.pop("_cache_transactions", None)
 
 
 def delete_transaction_db(row_id):
     uid = st.session_state.user_uuid
     client = get_supabase_client()
     client.table("transactions").delete().eq("user_id", uid).eq("id", row_id).execute()
+    st.session_state.pop("_cache_transactions", None)
 
 
 def load_settings(username):
     defaults = {"monthly_budget": 0.0, "daily_limit": 0.0}
     uid = st.session_state.user_uuid
+    if st.session_state.get("_cache_uid") == uid and "_cache_settings" in st.session_state:
+        return st.session_state["_cache_settings"].copy()
     client = get_supabase_client()
     rows = client.table("settings").select("monthly_budget,daily_limit").eq("user_id", uid).execute().data
-    return rows[0] if rows else defaults
+    result = rows[0] if rows else defaults
+    st.session_state["_cache_uid"] = uid
+    st.session_state["_cache_settings"] = result
+    return result.copy()
 
 
 def save_settings(username, settings):
     uid = st.session_state.user_uuid
     client = get_supabase_client()
     client.table("settings").upsert({"user_id": uid, **settings}, on_conflict="user_id").execute()
+    st.session_state["_cache_uid"] = uid
+    st.session_state["_cache_settings"] = settings.copy()
 
 
 # ─────────────────────────────────────────────
@@ -1004,8 +1018,14 @@ def main():
         st.html('<div class="confetti" aria-hidden="true">' + ''.join(
             f'<i style="left:{i*37%100}%;animation-delay:{(i*13)%41/100}s"></i>'
             for i in range(48)) + '</div>')
+    needs_fetch = (
+        st.session_state.get("_cache_uid") != user_uuid
+        or "_cache_transactions" not in st.session_state
+        or "_cache_settings" not in st.session_state
+    )
     skeleton = st.empty()
-    skeleton.html('<div class="loading-bars" role="status" aria-label="Loading finances"></div>')
+    if needs_fetch:
+        skeleton.html('<div class="loading-bars" role="status" aria-label="Loading finances"></div>')
     try:
         df = load_user_data()
         settings = load_settings(user)
