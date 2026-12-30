@@ -945,6 +945,25 @@ def auth_tab(tab):
 
 def show_login():
     tab = st.session_state.get("login_tab", "login")
+    st.html("""
+    <div class="auth-float-reviews" aria-label="User reviews">
+      <div class="auth-float-card auth-card-1">
+        <div class="auth-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+        <p>&ldquo;Finally stopped guessing where my salary went by the 20th.&rdquo;</p>
+        <span><strong>Aarav K.</strong> &middot; Pune</span>
+      </div>
+      <div class="auth-float-card auth-card-2">
+        <div class="auth-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+        <p>&ldquo;Split Bills saved our Goa trip group chat. Settled in two minutes.&rdquo;</p>
+        <span><strong>Riya S.</strong> &middot; Bengaluru</span>
+      </div>
+      <div class="auth-float-card auth-card-3">
+        <div class="auth-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+        <p>&ldquo;Smart Goals + AI Copilot made saving effortless.&rdquo;</p>
+        <span><strong>Kabir M.</strong> &middot; Mumbai</span>
+      </div>
+    </div>
+    """)
     with st.container(key="auth_cover"):
         st.markdown(BRAND, unsafe_allow_html=True)
     with st.container(key="auth_panel"):

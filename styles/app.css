@@ -126,3 +126,19 @@ h1,h2,h3,.page-title,.section-header,.metric-value,.account-landscape strong {
 .settings-meta strong {color:var(--ink)}
 [data-testid="stStatusWidget"],footer {display:none!important}
 [data-stale="true"] {opacity:1!important;transition:none!important}
+.st-key-auth_cover,.st-key-auth_panel,.st-key-back_to_home {position:relative;z-index:2}
+.auth-float-reviews {display:grid;grid-template-columns:1fr;gap:.75rem;margin-top:1rem}
+.auth-float-card {background:linear-gradient(135deg,#1b1f3ae6,#0e1222eb);border:1px solid #ffffff22;border-radius:16px;padding:.95rem 1.1rem;box-shadow:0 16px 38px #03051388;backdrop-filter:blur(12px);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.auth-float-card:hover {transform:translateY(-4px) scale(1.02);border-color:#9288ff99;box-shadow:0 22px 48px #4f3fd433;animation-play-state:paused}
+.auth-stars {color:#f4d795;font-size:.82rem;letter-spacing:.1em;margin-bottom:.35rem}
+.auth-float-card p {margin:0 0 .45rem;color:#dce2f5;font-size:.88rem;line-height:1.45}
+.auth-float-card span {color:#9ca6c8;font-size:.78rem}
+.auth-float-card strong {color:#f8fafc}
+@media(min-width:1040px){
+  .auth-float-reviews {position:fixed;inset:0;pointer-events:none;z-index:1;margin:0}
+  .auth-float-card {position:fixed;width:255px;pointer-events:auto;animation:auth-bob 5.5s ease-in-out infinite}
+  .auth-card-1 {top:22%;left:clamp(1.2rem,4vw,4.5rem)}
+  .auth-card-2 {top:26%;right:clamp(1.2rem,4vw,4.5rem);animation-delay:-1.8s}
+  .auth-card-3 {bottom:14%;left:clamp(2rem,6vw,6.5rem);animation-delay:-3.4s}
+}
+@keyframes auth-bob {0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}

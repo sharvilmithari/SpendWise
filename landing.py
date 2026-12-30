@@ -34,6 +34,7 @@ def show_landing_page():
             st.html('<nav class="sw-links"><a href="#tour" target="_self">Features</a>'
                     '<a href="#walkthrough" target="_self">How it works</a>'
                     '<a href="#copilot" target="_self">AI Copilot</a>'
+                    '<a href="#reviews" target="_self">Reviews</a>'
                     '<a href="#faq" target="_self">FAQs</a>'
                     '<a href="#terms" target="_self">Terms</a></nav>')
             st.button("Log In", key="cta_login", on_click=open_account, args=("login",))
@@ -62,6 +63,7 @@ def show_landing_page():
             '<div class="sw-footer-links">'
             '<a href="#tour" target="_self">Features</a>'
             '<a href="#copilot" target="_self">AI Copilot</a>'
+            '<a href="#reviews" target="_self">Reviews</a>'
             '<a href="#faq" target="_self">FAQs</a>'
             '<a href="#terms" target="_self">Terms &amp; Conditions</a>'
             '</div></div></footer>')
