@@ -199,7 +199,11 @@ def load_settings(username):
 def save_settings(username, settings):
     uid = st.session_state.user_uuid
     client = get_supabase_client()
-    client.table("settings").upsert({"user_id": uid, **settings}, on_conflict="user_id").execute()
+    existing = client.table("settings").select("user_id").eq("user_id", uid).limit(1).execute().data
+    if existing:
+        client.table("settings").update(settings).eq("user_id", uid).execute()
+    else:
+        client.table("settings").insert({"user_id": uid, **settings}).execute()
     st.session_state["_cache_uid"] = uid
     st.session_state["_cache_settings"] = settings.copy()
 
