@@ -67,7 +67,7 @@ h1,h2,h3,.page-title,.section-header,.metric-value,.account-landscape strong {
 .metric-card:hover {border-color:#59577d}
 .metric-card-icon {float:right}
 .metric-label,.goal-stat-label,.statement-summary-label {font-size:.89rem;color:#b9c1da}
-.metric-value,.health-score-number {font-size:clamp(1.45rem,2.6vw,2.4rem);margin:.55rem 0 .15rem;overflow-wrap:anywhere}
+.metric-value,.health-score-number {font-size:clamp(1.2rem,1.95vw,1.95rem);margin:.55rem 0 .15rem;white-space:nowrap}
 .income,.credit,.stmt-credit,.net-positive {color:var(--income)}
 .expense,.debit,.stmt-debit,.negative,.net-negative {color:var(--expense)}
 .budget,.debt-amount {color:var(--gold)}
