@@ -699,29 +699,43 @@ def page_history(df: pd.DataFrame):
             bal_class = "stmt-balance" if running >= 0 else "stmt-balance negative"
             notes_text = txn["notes"] if txn["notes"] else "—"
 
-            row_item = f"<tr><td>{txn['id']}</td><td><span class=\"stmt-date\">{date_str}</span></td><td><span class=\"stmt-category\">{escape(str(txn['category']))}</span></td><td>{escape(str(notes_text))}</td><td><span class=\"{amt_class}\">{amt_display}</span></td><td><span class=\"{bal_class}\">{fmt(running)}</span></td></tr>"
+            row_item = f"<tr><td><span class=\"stmt-date\">{date_str}</span></td><td><span class=\"stmt-category\">{escape(str(txn['category']))}</span></td><td>{escape(str(notes_text))}</td><td><span class=\"{amt_class}\">{amt_display}</span></td><td><span class=\"{bal_class}\">{fmt(running)}</span></td></tr>"
             rendered_rows.append(row_item)
 
         # Reverse list so newest dates are at the top while keeping running balances accurate
         rendered_rows.reverse()
         rows_html = "".join(rendered_rows)
 
-        table_html = f'<div class="statement-table-wrapper"><div class="statement-table-scroll"><table class="statement-table"><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Balance</th></tr></thead><tbody>{rows_html}</tbody></table></div></div>'
+        table_html = f'<div class="statement-table-wrapper"><div class="statement-table-scroll"><table class="statement-table"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Balance</th></tr></thead><tbody>{rows_html}</tbody></table></div></div>'
         st.markdown(table_html, unsafe_allow_html=True)
 
 
 
     # ── Delete Transaction section ──
     render_section_header('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Delete Transaction')
-    del_id = st.number_input("Enter Transaction ID to delete", min_value=1, step=1)
-    if st.button("Delete"):
-        match = all_data[all_data["id"] == int(del_id)]
-        if not match.empty:
-            delete_transaction_db(int(del_id))
-            st.session_state.feedback = f"Transaction #{int(del_id)} deleted."
+    delete_source = list(reversed(filtered_txns)) if filtered_txns else []
+    if not delete_source and not all_data.empty:
+        delete_source = all_data.sort_values("date", ascending=False).to_dict("records")
+    if delete_source:
+        options = {
+            i: (
+                f"{(t['date'].strftime('%d %b %Y') if isinstance(t['date'], (pd.Timestamp, datetime.date, datetime.datetime)) else str(t['date'])[:10])}"
+                f" · {t['category']} · {t['notes'] or '—'} · {fmt(t['amount'])}"
+            )
+            for i, t in enumerate(delete_source)
+        }
+        selected_idx = st.selectbox(
+            "Select transaction to delete",
+            list(options.keys()),
+            format_func=lambda i: options[i],
+        )
+        if st.button("Delete", key="delete_txn_btn"):
+            target_id = delete_source[selected_idx]["id"]
+            delete_transaction_db(target_id)
+            st.session_state.feedback = "Transaction deleted."
             st.rerun()
-        else:
-            st.error(f"No transaction found with ID {int(del_id)}.")
+    else:
+        st.caption("No transactions available to delete.")
 
 
 # ─────────────────────────────────────────────
