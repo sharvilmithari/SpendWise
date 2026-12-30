@@ -136,9 +136,9 @@ h1,h2,h3,.page-title,.section-header,.metric-value,.account-landscape strong {
 .auth-float-card strong {color:#f8fafc}
 @media(min-width:1040px){
   .auth-float-reviews {position:fixed;inset:0;pointer-events:none;z-index:1;margin:0}
-  .auth-float-card {position:fixed;width:255px;pointer-events:auto;animation:auth-bob 5.5s ease-in-out infinite}
-  .auth-card-1 {top:22%;left:clamp(1.2rem,4vw,4.5rem)}
-  .auth-card-2 {top:26%;right:clamp(1.2rem,4vw,4.5rem);animation-delay:-1.8s}
-  .auth-card-3 {bottom:14%;left:clamp(2rem,6vw,6.5rem);animation-delay:-3.4s}
+  .auth-float-card {position:fixed;width:280px;pointer-events:auto;animation:auth-bob 5.5s ease-in-out infinite}
+  .auth-card-1 {top:12%;left:clamp(1.2rem,3.5vw,4rem)}
+  .auth-card-2 {top:28%;right:clamp(1.2rem,3.5vw,4rem);animation-delay:-1.8s}
+  .auth-card-3 {bottom:10%;left:clamp(1.8rem,5vw,5.5rem);animation-delay:-3.4s}
 }
 @keyframes auth-bob {0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}

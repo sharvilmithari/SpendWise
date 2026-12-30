@@ -1,7 +1,9 @@
 import base64
+from html import escape
 from pathlib import Path
 
 import streamlit as st
+from reviews import REVIEWS
 
 ROOT = Path(__file__).resolve().parent
 LOGO = base64.b64encode((ROOT / "logo.png").read_bytes()).decode("ascii")
@@ -11,6 +13,30 @@ BRAND = f'<div class="brand"><img alt="SpendWise" src="data:image/png;base64,{LO
 @st.cache_data
 def _read_asset(*parts: str) -> str:
     return ROOT.joinpath(*parts).read_text(encoding="utf-8")
+
+
+@st.cache_data
+def _render_reviews_section() -> str:
+    cards = []
+    for r in REVIEWS:
+        stars = "&#9733;" * int(r.get("stars", 5))
+        initial = escape((r["name"][:1] or "S").upper())
+        cards.append(
+            f'<article class="review-card">'
+            f'<div class="review-stars" aria-label="{r["stars"]} out of 5 stars">{stars}</div>'
+            f'<p class="review-quote">&ldquo;{escape(r["quote"])}&rdquo;</p>'
+            f'<div class="review-author"><span class="review-avatar">{initial}</span>'
+            f'<div><strong>{escape(r["name"])}</strong><small>{escape(r["role"])}</small></div></div>'
+            f'</article>'
+        )
+    return (
+        '<div id="landing-info"><section id="reviews" class="info-section">'
+        '<div class="info-head"><small>REVIEWS</small>'
+        '<h2>Loved by everyday savers.</h2>'
+        '<p>Real stories from people across India using SpendWise to master budgets, split bills, and reach goals.</p></div>'
+        f'<div class="reviews-grid">{"".join(cards)}</div>'
+        '</section></div>'
+    )
 
 
 def apply_styles():
@@ -53,6 +79,7 @@ def show_landing_page():
     tour = _read_asset("assets", "tour.html")
     script = _read_asset("assets", "motion.js")
     st.html(tour)
+    st.html(_render_reviews_section())
     st.html(_read_asset("assets", "legal.html"))
     st.html(f"<div hidden></div><script>{script}</script>", unsafe_allow_javascript=True)
     with st.container(key="preview_footer"):

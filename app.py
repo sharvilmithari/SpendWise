@@ -1,5 +1,6 @@
 from currency import fmt
 import datetime
+import random
 import re
 import httpx
 from postgrest.exceptions import APIError
@@ -114,8 +115,14 @@ def login(email: str, password: str) -> tuple:
         if res.user is None:
             return False, "Login failed. Please try again."
         profile = supabase.table("profiles").select("username").eq("id", res.user.id).limit(1).execute()
-        name = profile.data[0]["username"] if profile.data else (res.user.user_metadata or {}).get("username")
-        st.session_state.update(user_uuid=res.user.id, user_email=res.user.email, user=name or res.user.email)
+        meta = res.user.user_metadata or {}
+        name = profile.data[0]["username"] if profile.data else meta.get("username")
+        st.session_state.update(
+            user_uuid=res.user.id,
+            user_email=res.user.email,
+            user=name or res.user.email,
+            review_prompt_done=bool(meta.get("review_submitted", False)),
+        )
         return True, ""
     except Exception as e:
         err = str(e)
@@ -944,26 +951,18 @@ def auth_tab(tab):
 
 
 def show_login():
+    from reviews import REVIEWS
     tab = st.session_state.get("login_tab", "login")
-    st.html("""
-    <div class="auth-float-reviews" aria-label="User reviews">
-      <div class="auth-float-card auth-card-1">
-        <div class="auth-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-        <p>&ldquo;Finally stopped guessing where my salary went by the 20th.&rdquo;</p>
-        <span><strong>Aarav K.</strong> &middot; Pune</span>
-      </div>
-      <div class="auth-float-card auth-card-2">
-        <div class="auth-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-        <p>&ldquo;Split Bills saved our Goa trip group chat. Settled in two minutes.&rdquo;</p>
-        <span><strong>Riya S.</strong> &middot; Bengaluru</span>
-      </div>
-      <div class="auth-float-card auth-card-3">
-        <div class="auth-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-        <p>&ldquo;Smart Goals + AI Copilot made saving effortless.&rdquo;</p>
-        <span><strong>Kabir M.</strong> &middot; Mumbai</span>
-      </div>
-    </div>
-    """)
+    picked = st.session_state.setdefault("auth_reviews", random.sample(REVIEWS, min(3, len(REVIEWS))))
+    cards_html = "".join(
+        f'<div class="auth-float-card auth-card-{i}">'
+        f'<div class="auth-stars">{"&#9733;" * int(r.get("stars", 5))}</div>'
+        f'<p>&ldquo;{escape(r["quote"])}&rdquo;</p>'
+        f'<span><strong>{escape(r["short_name"])}</strong> &middot; {escape(r["role"])}</span>'
+        f'</div>'
+        for i, r in enumerate(picked, start=1)
+    )
+    st.html(f'<div class="auth-float-reviews" aria-label="User reviews">{cards_html}</div>')
     with st.container(key="auth_cover"):
         st.markdown(BRAND, unsafe_allow_html=True)
     with st.container(key="auth_panel"):
@@ -1031,6 +1030,50 @@ def show_login():
             st.button("Back to sign in", on_click=auth_tab, args=("login",))
 
 
+def render_one_time_review_prompt():
+    if st.session_state.get("review_prompt_done", False):
+        return
+    with st.container(border=True):
+        st.markdown("#### Quick feedback — how is SpendWise working for you?")
+        st.caption("This one-time prompt helps us improve SpendWise. You can submit a short review or skip.")
+        rating = st.radio(
+            "Rating",
+            [5, 4, 3, 2, 1],
+            format_func=lambda n: "★" * n,
+            horizontal=True,
+            key="quick_review_stars",
+        )
+        comment = st.text_input(
+            "Your review (optional)",
+            placeholder="Share what you like or what we should improve...",
+            key="quick_review_text",
+        )
+        col_sub, col_skip = st.columns([1, 1])
+        with col_sub:
+            if st.button("Submit Review", type="primary", key="submit_quick_review"):
+                st.session_state["review_prompt_done"] = True
+                try:
+                    get_supabase_client().auth.update_user({
+                        "data": {
+                            "review_submitted": True,
+                            "review_rating": int(rating),
+                            "review_text": (comment or "").strip()[:500],
+                        }
+                    })
+                except Exception:
+                    pass
+                st.session_state.feedback = "Thank you for your feedback!"
+                st.rerun()
+        with col_skip:
+            if st.button("Maybe later", key="skip_quick_review"):
+                st.session_state["review_prompt_done"] = True
+                try:
+                    get_supabase_client().auth.update_user({"data": {"review_submitted": True}})
+                except Exception:
+                    pass
+                st.rerun()
+
+
 def main():
     apply_styles()
     client = st.session_state.get("cloud_client")
@@ -1070,6 +1113,8 @@ def main():
         skeleton.empty()
     with st.container(key="workspace_" + page.replace(" ", "_")):
         render_page(page, df, settings, user_uuid, user)
+        if page == "Dashboard":
+            render_one_time_review_prompt()
 
 
 def render_page(page, df, settings, user_uuid, user):
