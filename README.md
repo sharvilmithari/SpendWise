@@ -24,4 +24,4 @@ Copilot can summarize recorded activity without an AI key. For Gemini, configure
 
 ## Smoke check
 
-Run `python tests/smoke_app.py` with the project environment active to test the interface with a simulated Supabase service.
+Run `python tests/smoke_app.py` with the project environment active to test the interface with a simulated Supabase service
