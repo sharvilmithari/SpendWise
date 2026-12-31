@@ -1,4 +1,4 @@
-# SpendWise
+# SpendWise - AI Financial Co-Pilot
 
 SpendWise tracks income, expenses, budgets, savings goals and shared bills in Indian rupees. Accounts and financial records use Supabase.
 
